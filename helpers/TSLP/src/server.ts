@@ -1,6 +1,5 @@
-import { Diagnostic } from "typescript"
 import { TextDocument } from "vscode-languageserver-textdocument"
-import {createConnection, InitializeResult, ProposedFeatures, TextDocumentChangeEvent, TextDocuments, TextDocumentSyncKind} from "vscode-languageserver/node"
+import {createConnection, Diagnostic, DiagnosticSeverity, InitializeResult, ProposedFeatures, TextDocumentChangeEvent, TextDocuments, TextDocumentSyncKind} from "vscode-languageserver/node"
 const connection = createConnection(ProposedFeatures.all)
 const documents = new TextDocuments(TextDocument)
 
@@ -28,6 +27,26 @@ function validateDocument(document : TextDocument) {
         if (line.trim() === "") return
         const isValid = allowedPrefixes.some((prefix) => line.startsWith(prefix))
         if (isValid) return 
-        
+        diagnostics.push({
+            severity: DiagnosticSeverity.Error,
+            range: {
+                start: {
+                    line: index,
+                    character: 0,
+                }, 
+            end: {
+                line: index,
+                character: line.length,
+             },
+            },
+            message: "Line must start with TODO:, DONE:, or WAITING:",
+            source: "todo-lsp"
+        })
+        connection.sendDiagnostics({
+            uri: document.uri,
+            diagnostics
+        })
     })
+    documents.listen(connection)
+    connection.listen()
 }
